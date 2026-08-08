@@ -780,12 +780,16 @@ function openHistoryModal() {
       state.txLog.forEach((tx) => {
         const item = document.createElement("div");
         item.style.cssText = "background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center;";
+        const isRealOnChain = tx.txId && tx.txId.length >= 45 && !tx.txId.startsWith("tx-") && !tx.txId.startsWith("demo-");
+        const actionHtml = isRealOnChain
+          ? `<a href="https://lora.algokit.io/testnet/transaction/${encodeURIComponent(tx.txId)}" target="_blank" style="font-size: 11px; color: var(--good); text-decoration: none; font-weight: 600;">🔗 View on AlgoKit ↗</a>`
+          : `<span style="font-size: 11px; color: var(--muted); font-style: italic;">🧪 Demo Simulated</span>`;
         item.innerHTML = `
           <div>
             <div style="font-weight: 600; color: var(--ink);">${escapeHtml(tx.service)} <span style="color: var(--accent); font-weight: normal;">(${tx.amount})</span></div>
-            <div class="mono" style="font-size: 11px; color: var(--muted); margin-top: 2px;">Tx: ${escapeHtml(tx.txId.slice(0, 16))}… · ${tx.timestamp}</div>
+            <div class="mono" style="font-size: 11px; color: var(--muted); margin-top: 2px;">ID: ${escapeHtml(tx.txId.slice(0, 18))}… · ${tx.timestamp}</div>
           </div>
-          <a href="https://lora.algokit.io/testnet/transaction/${encodeURIComponent(tx.txId)}" target="_blank" style="font-size: 11px; color: var(--accent); text-decoration: none;">View Tx ↗</a>
+          ${actionHtml}
         `;
         list.appendChild(item);
       });
