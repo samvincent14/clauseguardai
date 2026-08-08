@@ -217,6 +217,9 @@ function bindEvents() {
   $("export-copy-btn")?.addEventListener("click", copyExportedContract);
   $("export-download-btn")?.addEventListener("click", downloadExportedContract);
 
+  $("history-btn")?.addEventListener("click", openHistoryModal);
+  $("history-modal-close")?.addEventListener("click", () => $("history-modal").hidden = true);
+
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       closeModal();
@@ -224,6 +227,7 @@ function bindEvents() {
       if (el.compareModal) el.compareModal.hidden = true;
       if (el.exportModal) el.exportModal.hidden = true;
       if ($("wallet-select-modal")) $("wallet-select-modal").hidden = true;
+      if ($("history-modal")) $("history-modal").hidden = true;
     }
   });
 }
@@ -731,6 +735,64 @@ function resetFlow() {
     s.className = "flow-step";
   });
   el.statusTx.hidden = true;
+}
+
+function showTx(txId) {
+  if (!txId) return;
+  el.statusTx.hidden = false;
+  el.statusTxId.textContent = txId;
+
+  // Track in session transaction log
+  state.txLog = state.txLog || [];
+  const svc = state.pendingPayment?.service || "analyze-contract";
+  const amt = state.pendingPayment?.requirement?.price || "$0.01";
+  state.txLog.unshift({
+    txId,
+    service: svc,
+    amount: amt,
+    timestamp: new Date().toLocaleTimeString(),
+    walletAddress: state.walletAddress || "Connected Wallet",
+    mode: state.walletMode,
+  });
+}
+
+function openHistoryModal() {
+  const modal = $("history-modal");
+  if (!modal) return;
+  
+  const addr = state.walletAddress || "Not connected";
+  const addrEl = $("history-wallet-addr");
+  if (addrEl) addrEl.textContent = addr;
+
+  const explorerLink = $("history-explorer-addr-link");
+  if (explorerLink) {
+    explorerLink.href = state.walletAddress 
+      ? `https://lora.algokit.io/testnet/account/${state.walletAddress}` 
+      : "#";
+  }
+
+  const list = $("history-tx-list");
+  if (list) {
+    if (!state.txLog || state.txLog.length === 0) {
+      list.innerHTML = `<div style="text-align: center; color: var(--muted); padding: 16px; font-size: 13px;">No transaction approvals logged in this session yet. Connect your Defly app & approve a payment!</div>`;
+    } else {
+      list.innerHTML = "";
+      state.txLog.forEach((tx) => {
+        const item = document.createElement("div");
+        item.style.cssText = "background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-size: 12px; display: flex; justify-content: space-between; align-items: center;";
+        item.innerHTML = `
+          <div>
+            <div style="font-weight: 600; color: var(--ink);">${escapeHtml(tx.service)} <span style="color: var(--accent); font-weight: normal;">(${tx.amount})</span></div>
+            <div class="mono" style="font-size: 11px; color: var(--muted); margin-top: 2px;">Tx: ${escapeHtml(tx.txId.slice(0, 16))}… · ${tx.timestamp}</div>
+          </div>
+          <a href="https://lora.algokit.io/testnet/transaction/${encodeURIComponent(tx.txId)}" target="_blank" style="font-size: 11px; color: var(--accent); text-decoration: none;">View Tx ↗</a>
+        `;
+        list.appendChild(item);
+      });
+    }
+  }
+
+  modal.hidden = false;
 }
 
 // ---------- Localized UI strings (blocks follow the language toggle) ----------

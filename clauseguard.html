@@ -33,6 +33,9 @@
         <button class="mode-btn active" data-mode="real">👛 Real wallet</button>
         <button class="mode-btn" data-mode="demo">🧪 Demo</button>
       </div>
+      <button id="history-btn" class="wallet-btn" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);" title="View Defly Wallet Approval & Tx History">
+        <span>📜 History</span>
+      </button>
       <button id="wallet-btn" class="wallet-btn" title="Connect your Algorand wallet">
         <span class="wallet-icon">👛</span>
         <span id="wallet-label">Connect Wallet</span>
@@ -450,6 +453,43 @@
             <span>Connect via Defly Crypto & Algo DeFi App</span>
           </div>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= WALLET HISTORY & DEFLY APPROVALS MODAL ================= -->
+  <div class="modal-overlay" id="history-modal" hidden>
+    <div class="modal history-modal-card">
+      <button class="modal-close" id="history-modal-close">✕</button>
+      <div class="modal-head">
+        <div class="modal-icon" style="background: linear-gradient(135deg, #6366f1, #4f46e5);">📜</div>
+        <div>
+          <h3>Defly Wallet Activity & Approvals</h3>
+          <p>Transaction history & mobile approval log on Algorand TestNet</p>
+        </div>
+      </div>
+      
+      <div class="history-mobile-guide" style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+        <div style="display: flex; gap: 10px; align-items: flex-start;">
+          <span style="font-size: 20px;">📱</span>
+          <div style="font-size: 13px; line-height: 1.5; color: var(--ink);">
+            <strong>Viewing Approvals in Defly Mobile App:</strong>
+            <p style="margin: 4px 0 0; color: var(--muted);">1. Open the <strong>Defly App</strong> on your phone.<br/>
+            2. Select your connected wallet account.<br/>
+            3. Tap <strong>Activity / Transactions</strong> tab to view all x402 USDC payment approvals live on-chain.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="history-account-info" style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+        <div style="font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; font-weight: 600;">Connected Wallet</div>
+        <div class="mono" id="history-wallet-addr" style="font-size: 13px; word-break: break-all; margin: 4px 0 6px;">Not connected</div>
+        <a href="#" id="history-explorer-addr-link" target="_blank" class="explorer-btn" style="font-size: 12px; color: var(--accent); text-decoration: none;">View Account on AlgoKit Explorer ↗</a>
+      </div>
+
+      <h4 style="margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--ink);">Session Transaction Approvals</h4>
+      <div class="history-tx-list" id="history-tx-list" style="max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+        <div style="text-align: center; color: var(--muted); padding: 16px; font-size: 13px;">No transaction approvals logged in this session yet.</div>
       </div>
     </div>
   </div>
