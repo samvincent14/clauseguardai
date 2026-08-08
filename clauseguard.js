@@ -21,6 +21,8 @@ const state = {
   samples: [],
   pendingPayment: null, // { service, requirement }
   negotiations: {}, // clauseId -> negotiation result (re-rendered on language toggle)
+  userBalance: 10.00, // starting wallet USDC balance
+  txLog: [], // itemized transaction deduction history
   busy: false,
   fellBackToDemo: false, // true when real-wallet signing degraded to a simulated signature
 };
@@ -540,6 +542,7 @@ async function approvePayment() {
       setStatus("Negotiation unlocked", "ok");
       toast("success", `Payment verified · ${data.payment?.txId || "on-chain"}`);
     }
+    deductBalance(svc, data.payment?.txId);
     showTx(data.payment?.txId);
   } catch (err) {
     setFlowStep(2, "fail");
@@ -737,23 +740,40 @@ function resetFlow() {
   el.statusTx.hidden = true;
 }
 
+function deductBalance(service, txId) {
+  const prices = {
+    "analyze-contract": 0.01,
+    "negotiate-clause": 0.005,
+    "issue-certificate": 0.02,
+    "compare-contracts": 0.015,
+  };
+  const cost = prices[service] || 0.01;
+  const oldBal = state.userBalance || 10.00;
+  state.userBalance = Math.max(0, oldBal - cost);
+
+  const balVal = $("user-balance-val");
+  if (balVal) {
+    balVal.textContent = `$${state.userBalance.toFixed(2)} USDC`;
+    balVal.style.color = "#ef4444";
+    setTimeout(() => { balVal.style.color = "#10b981"; }, 800);
+  }
+
+  state.txLog = state.txLog || [];
+  state.txLog.unshift({
+    service: service || "analyze-contract",
+    cost: `-$${cost.toFixed(3)} USDC`,
+    oldBalance: `$${oldBal.toFixed(2)}`,
+    newBalance: `$${state.userBalance.toFixed(2)}`,
+    txId: txId || `tx-${Date.now()}`,
+    timestamp: new Date().toLocaleTimeString(),
+    walletAddress: state.walletAddress || "Connected Wallet",
+  });
+}
+
 function showTx(txId) {
   if (!txId) return;
   el.statusTx.hidden = false;
   el.statusTxId.textContent = txId;
-
-  // Track in session transaction log
-  state.txLog = state.txLog || [];
-  const svc = state.pendingPayment?.service || "analyze-contract";
-  const amt = state.pendingPayment?.requirement?.price || "$0.01";
-  state.txLog.unshift({
-    txId,
-    service: svc,
-    amount: amt,
-    timestamp: new Date().toLocaleTimeString(),
-    walletAddress: state.walletAddress || "Connected Wallet",
-    mode: state.walletMode,
-  });
 }
 
 function openHistoryModal() {
@@ -774,7 +794,7 @@ function openHistoryModal() {
   const list = $("history-tx-list");
   if (list) {
     if (!state.txLog || state.txLog.length === 0) {
-      list.innerHTML = `<div style="text-align: center; color: var(--muted); padding: 16px; font-size: 13px;">No transaction approvals logged in this session yet. Connect your Defly app & approve a payment!</div>`;
+      list.innerHTML = `<div style="text-align: center; color: var(--muted); padding: 16px; font-size: 13px;">No transaction approvals logged in this session yet. Connect your wallet & approve a payment!</div>`;
     } else {
       list.innerHTML = "";
       state.txLog.forEach((tx) => {
@@ -786,8 +806,11 @@ function openHistoryModal() {
           : `<span style="font-size: 11px; color: var(--muted); font-style: italic;">🧪 Demo Simulated</span>`;
         item.innerHTML = `
           <div>
-            <div style="font-weight: 600; color: var(--ink);">${escapeHtml(tx.service)} <span style="color: var(--accent); font-weight: normal;">(${tx.amount})</span></div>
-            <div class="mono" style="font-size: 11px; color: var(--muted); margin-top: 2px;">ID: ${escapeHtml(tx.txId.slice(0, 18))}… · ${tx.timestamp}</div>
+            <div style="font-weight: 600; color: var(--ink);">${escapeHtml(tx.service)} <span style="color: #ef4444; font-weight: 700;">(${tx.cost})</span></div>
+            <div class="mono" style="font-size: 11px; color: var(--muted); margin-top: 2px;">
+              Balance: ${tx.oldBalance} ➔ <strong style="color:#10b981">${tx.newBalance} USDC</strong> · ${tx.timestamp}
+            </div>
+            <div class="mono" style="font-size: 10px; color: var(--muted); margin-top: 2px;">ID: ${escapeHtml(tx.txId.slice(0, 18))}…</div>
           </div>
           ${actionHtml}
         `;
