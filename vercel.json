@@ -1,0 +1,14 @@
+{
+  "builds": [
+    {
+      "src": "clauseguard_server.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "clauseguard_server.py"
+    }
+  ]
+}
